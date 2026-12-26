@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "scenario_sha256": "72a75b4db7da713ca305735d3889c2dbaf8b00615e843e8181e6e836431e59de",
+  "abs_tol": 0,
+  "rel_tol": 0,
+  "base_period_s": 1.0,
+  "time": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "channels": {
+    "Root.Fan.Requested": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "Root.Fan.Starts": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2
+    ]
+  }
+}
