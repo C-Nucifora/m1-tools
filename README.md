@@ -1,21 +1,24 @@
 # M1 Toolchain
 
-A suite of developer tools for the MoTeC M1 scripting language (`.m1scr`):
-syntax highlighting, a language server, formatting, linting, type checking,
-project-file editing, and CI — across all major editors.
+Write, check and simulate MoTeC M1 scripts (`.m1scr`) in your editor or
+from the command line. Run the same checks in CI before sharing a change.
 
 ## Getting started
 
-Most people want one of these, no checkout required:
+**[Simulate a cooling fan](docs/first-project.md)** with eight temperature
+readings and a text editor. Change one comparison to see why the fan starts
+a second late, then catch the error with a regression check. The
+[example project](examples/first-project/) uses synthetic data and needs
+no ECU or vehicle logs.
 
-- **VS Code** — install the [m1-vscode](https://github.com/nedlane/m1-vscode)
-  extension; it bundles everything.
-- **Neovim** — install [nvim-m1](https://github.com/C-Nucifora/nvim-m1); it
-  downloads the pinned toolchain on install.
-- **CI** — reference the reusable
-  [m1-ci](https://github.com/C-Nucifora/m1-ci) workflow from your M1 project.
-- **Command line** — grab prebuilt binaries from each tool's Releases page;
-  see [docs/cli.md](docs/cli.md) for a per-tool quickstart.
+- **VS Code**. Install the [VSIX for your platform](https://github.com/nedlane/m1-vscode/releases/latest).
+  It includes the language server and project tools.
+- **Neovim**. Install [nvim-m1](https://github.com/C-Nucifora/nvim-m1)
+  to download the pinned editor tools.
+- **CI**. Call the reusable [m1-ci](https://github.com/C-Nucifora/m1-ci)
+  workflow from your M1 project.
+- **Command line**. The [CLI guide](docs/cli.md) links to each tool and
+  shows how to run it.
 
 To work on the toolchain itself, this repo is the
 [vcstool](https://github.com/dirk-thomas/vcstool) manifest that checks every
@@ -42,8 +45,9 @@ mkdir released && cd released
 vcs import . < ../m1-tools-release.repos
 ```
 
-(The four CLI tools resolve to the `tools.env` pins; everything else to its
-latest release. Generated, not committed, so it cannot go stale in-tree.)
+The script reads `tools.env` at the latest m1-ci release. For repositories
+without a pin, it selects the latest release. The generated manifest stays
+out of Git.
 
 ## The tools
 
@@ -160,9 +164,10 @@ does it by default via `attach_m1prj`.
 
 ### VS Code
 
-Install [m1-vscode](https://github.com/nedlane/m1-vscode) from its Releases
-page (`code --install-extension m1-vscode-<platform>.vsix`). It bundles the
-language server — no separate installs.
+Download the [VSIX for your platform](https://github.com/nedlane/m1-vscode/releases/latest)
+and run `code --install-extension m1-vscode-<platform>.vsix`. The extension
+bundles the language server. For terminal simulations, install
+[`m1-eval` separately](docs/first-project.md#get-the-example-and-evaluator).
 
 ### Neovim
 

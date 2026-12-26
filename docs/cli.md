@@ -1,12 +1,9 @@
 # M1 CLIs — quickstart & conventions
 
-The toolchain ships six standalone command-line tools that work on M1
-projects without an editor — `m1-fmt`, `m1-lint`, `m1-typecheck`, `m1-doc`,
-`m1-project`, `m1-can` — plus `m1-cfg-export` (bundled with `m1-typecheck`). These are
-the same engines the editor plugins drive (over LSP or by spawning the CLI), so
-what you see in CI matches what you see in your editor. `m1-mcp` (last row) is a
-different shape: a Model Context Protocol server that surfaces those engines to
-AI agents over stdio rather than a CLI you run on a project.
+Start with the [cooling fan example](first-project.md) to simulate a project
+and reproduce a regression. For an existing project, choose a command below.
+The editors and CI use these same tools. `m1-mcp` exposes the underlying
+engines over the Model Context Protocol.
 
 | Tool | Does | Typical use |
 | --- | --- | --- |
@@ -14,6 +11,8 @@ AI agents over stdio rather than a CLI you run on a project.
 | [`m1-lint`](https://github.com/C-Nucifora/m1-lint) | Static analysis / style rules (L0xx) | catch style + correctness issues |
 | [`m1-typecheck`](https://github.com/C-Nucifora/m1-typecheck) | Type/symbol model + type rules (T0xx) | catch type mismatches against the project model |
 | [`m1-can`](https://github.com/nedlane/m1-can) | Reconstructs DBC-to-bus bindings, checks ID reuse, and exports `.m1dbc` as Vector `.dbc` | answer CAN topology questions; keep generated DBCs in sync |
+| [`m1-eval`](https://github.com/C-Nucifora/m1-eval) | Simulates M1 scripts and replays recorded inputs | check behaviour over time, reproduce a failure |
+| [`m1-visualiser`](https://github.com/C-Nucifora/m1-visualiser) | Draws channel dependencies and lookup tables | inspect a project graph with simulation values |
 | [`m1-doc`](https://github.com/C-Nucifora/m1-doc) | Generates a Markdown/HTML reference of a project (channels, parameters, functions with inputs/returns, `@m1:` annotations) | always-current docs; publish to gh-pages |
 | [`m1-mcp`](https://github.com/nedlane/m1-mcp) | MCP server: exposes doc lookup + typecheck/lint/fmt/symbols to AI agents over stdio | `claude mcp add m1 -- m1-mcp`; agents check M1 semantics + their own edits |
 | [`m1-project`](https://github.com/nedlane/m1-project) | Validated editor for `Project.m1prj` (create channels/groups, set type/unit/security/call-rate/tags, validate) | scripted project edits; `validate` as a pre-commit/CI gate |
@@ -21,9 +20,20 @@ AI agents over stdio rather than a CLI you run on a project.
 
 ## Quickstart
 
-Each tool reads one or more files (or `-`/stdin) and writes diagnostics to
-stderr. Install the prebuilt binaries from each repo's Releases, or build from
-source with `cargo build --release`.
+Install the prebuilt binaries from each repository's Releases page, or
+build from source with `cargo build --release`.
+
+### Simulate and inspect a project
+
+Run these commands from [the example folder](../examples/first-project/).
+
+```sh
+m1-eval --project ./Project.m1prj --scenario scenario.toml --out baseline.csv
+m1-visualiser --project ./Project.m1prj --overlay-scenario scenario.toml --out graph.html
+```
+
+Open `baseline.csv` for the full trace or `graph.html` for the dependency
+graph. Keep both files private when working with confidential projects.
 
 ### Format
 
@@ -62,7 +72,7 @@ m1-typecheck --project Project.m1prj --select T030 Scripts/*.m1scr
 ```sh
 m1-doc --project Project.m1prj                  # ./m1-doc/ (Markdown + HTML, the default Both)
 m1-doc --project Project.m1prj --format html --out site    # HTML only, into ./site/
-m1-doc --project Project.m1prj --source-base https://github.com/UQRacing/EV-M1/blob/main  # link sources back to the repo
+m1-doc --project Project.m1prj --source-base "$SOURCE_URL"  # link sources back to the repo
 m1-doc --project Project.m1prj --only-security Tune,Calibration   # calibration-focused subset
 m1-doc --project Project.m1prj --graph Root.Engine --format json  # machine-readable model + subsystem graph
 ```
