@@ -73,6 +73,8 @@ jobs:
         run: bash scripts/eval-golden.test.sh
       - name: Exercise complete and incomplete type check reports
         run: bash scripts/check-acceptance.test.sh
+      - name: Check replay report validation without sibling checkouts
+        run: python3 -I -B tests/stack-compat/test_runner.py
       - name: repos list is in sync
         # m1-tools.repos, .gitignore and the README repo table must agree; a repo
         # added to the manifest without the other two drifted silently (m1-mcp).

@@ -157,6 +157,14 @@ The daily skew check uses the same snapshot. It stays red until the
 published tools agree, even when a fix has reached main. Refresh the
 snapshot after each release because it can change downstream targets.
 
+### Check local builds together
+
+Run the [stack compatibility test](tests/stack-compat/README.md) before
+publishing a group of dependent changes. It checks the M1-CI release pins
+and exercises local builds on the same synthetic inputs. A deliberate
+regression must lead the debugger, graph and simulation server to the same
+calculation and sample.
+
 ## Configuration
 
 All the tools and editors read one workspace-level **`m1-tools.toml`** at the
