@@ -227,7 +227,7 @@ fi
 rm -rf "$dir"
 
 # Legal Cargo table forms must expose the same internal pin.
-for form in table single alias dev build target workspace duplicate metadata malformed conflict legacy_dev legacy_build legacy_target_dev legacy_target_build precedence_dev precedence_build precedence_target_dev precedence_target_build; do
+for form in table single alias dev build target workspace duplicate metadata malformed conflict fork mirror branch legacy_dev legacy_build legacy_target_dev legacy_target_build precedence_dev precedence_build precedence_target_dev precedence_target_build; do
   dir="$(make_sandbox '  echo "v1.0.0"; exit 0')"
   python3 - "$dir" "$form" <<'PYTEST'
 from pathlib import Path
@@ -246,6 +246,9 @@ forms = {
     "metadata": '[package.metadata.example]\nm1-extra = {git="https://github.com/example/m1-extra", tag="v9"}\n[dependencies]\n' + dep,
     "malformed": '[dependencies\n' + dep,
     "conflict": '[dependencies]\n' + dep + '\n[dev-dependencies]\n' + dep.replace('v0.15.0', 'v0.14.0'),
+    "fork": '[dependencies]\n' + dep.replace('C-Nucifora', 'fork'),
+    "mirror": '[dependencies]\n' + dep.replace('github.com', 'example.org'),
+    "branch": '[dependencies]\n' + dep.replace('tag=', 'branch='),
 }
 for kind in ('dev', 'build'):
     for prefix, key in (('', ''), ("target.'cfg(unix)'.", 'target_')):
@@ -261,11 +264,11 @@ a = s.index("    cat <<'TOML'\n") + len("    cat <<'TOML'\n")
 b = s.index('\nTOML', a)
 p.write_text(s[:a] + forms[form] + s[b:])
 p = root / 'm1-tools.repos'
-p.write_text(p.read_text().replace('  node-tool:', '  m1-core:'))
+p.write_text(p.read_text().replace('node-tool', 'm1-core'))
 PYTEST
   run "$dir" --json
   case "$form" in
-    malformed|conflict)
+    malformed|conflict|fork|mirror|branch)
       if [ "$RC" -ne 0 ]; then pass "$form Cargo cannot produce a misleading BOM";
       else die "$form Cargo was accepted"; fi ;;
     *)

@@ -13,6 +13,24 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from toolchain_pins import pins
 
+# These consumers pass Rust types across crate boundaries. Upgrading only
+# one side produces distinct types even when the public API is unchanged.
+SHARED_TYPES = {
+    ("m1-can", "m1-core"): "m1-typecheck",
+    ("m1-ci", "m1-typecheck"): "m1-can",  # examples/can-inventory
+}
+
+
+def prerequisite(repos, name, dependency, target):
+    bridge = SHARED_TYPES.get((name, dependency))
+    if bridge not in repos[name]["released_pins"]:
+        return None
+    upstream = repos[bridge]
+    pin = upstream["released_pins"].get(dependency)
+    if not pin or pin == target:
+        return None
+    return {"name": bridge, "release": upstream["release_tag"], "pin": pin}
+
 
 def api(endpoint, *flags):
     result = subprocess.run(
@@ -108,6 +126,7 @@ def plan(bom, *, live):
                         "to": target,
                         "state": state,
                         "pulls": [],
+                        "requires_release": prerequisite(repos, name, dep, target),
                     }
                 )
             if not missing:
@@ -174,6 +193,15 @@ def markdown(report):
                     for p in row["pulls"]
                 ]
                 status = ", ".join(links) if links else row["state"]
+                requirement = row["requires_release"]
+                if requirement:
+                    bridge = cell(requirement["name"])
+                    version = cell(requirement["release"])
+                    pin = cell(requirement["pin"])
+                    status = (
+                        f"Wait for {bridge} to update its shared types "
+                        f"({version} pins {pin}). {status}"
+                    )
                 print(
                     f"| `{slug}` | {cell(row['dependency'])} | {cell(row['from'])} | "
                     f"{cell(row['to'])} | {status} |"

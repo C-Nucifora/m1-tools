@@ -80,6 +80,26 @@ run("--pulls", failure=True, FAIL_API="1")
 run("--pulls", failure=True, BAD_ENV="1")
 result = subprocess.run(["bash","scripts/check-skew.sh",str(bom)], capture_output=True, text=True)
 assert result.returncode == 1 and "m1-test v2.0.0 pins m1-core" in result.stdout
+core, tc = repo("m1-core"), repo("m1-typecheck", "m1-core")
+can, ci = repo("m1-can", "m1-typecheck"), repo("m1-ci", "m1-typecheck")
+can["released_pins"]["m1-core"] = "v1.0.0"
+ci["released_pins"]["m1-can"] = "v2.0.0"
+shared = [core, tc, can, ci]
+bom.write_text(json.dumps({"repos": shared}))
+def blockers():
+    report = json.loads(run("--json"))
+    return [(r["repository"], u["dependency"], u["requires_release"])
+            for stage in report["stages"] for r in stage for u in r["updates"]
+            if u["requires_release"]]
+assert blockers() == [
+    ("example/m1-can", "m1-core", dict(name="m1-typecheck", release="v2.0.0", pin="v1.0.0")),
+    ("example/m1-ci", "m1-typecheck", dict(name="m1-can", release="v2.0.0", pin="v1.0.0")),
+]
+assert "Wait for `m1-can`" in run()
+tc["released_pins"]["m1-core"] = "v2.0.0"
+can["released_pins"]["m1-typecheck"] = "v2.0.0"
+bom.write_text(json.dumps({"repos": shared}))
+assert not blockers()
 for invalid in ([], rows + rows[:1], [repo("a","b"),repo("b","a")],
                 [repo("test", "unknown")], [repo("invalid/owner")]):
     bom.write_text(json.dumps({"repos": invalid}))

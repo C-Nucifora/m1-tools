@@ -209,6 +209,7 @@ def read(idx, ext):
         return ""
 
 
+sources = {read(i, "name"): read(i, "slug") for i in range(count)}
 repos = []
 for idx in range(count):
     reltag = read(idx, "reltag")
@@ -224,8 +225,8 @@ for idx in range(count):
             "release_tag": reltag,
             "release_commit": read(idx, "relcommit"),
             "main_commit": read(idx, "maincommit"),
-            "released_pins": pins(name, relcargo) if reltag else {},
-            "main_pins": pins(name, maincargo),
+            "released_pins": pins(name, relcargo, sources, strict=True) if reltag else {},
+            "main_pins": pins(name, maincargo, sources, strict=True),
         }
     )
 

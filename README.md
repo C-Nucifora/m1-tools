@@ -143,8 +143,16 @@ rm "$bom"
 ```
 
 The plan groups updates in dependency order and links open PRs whose head
-commits already pin the target tag. It reads manifests without running PR
-code. Omit `--pulls` for an offline plan or add `--json` for automation.
+commits already pin the target tag from the expected repository. It reads
+manifests without running PR code. Omit `--pulls` for an offline plan or add
+`--json` for automation.
+
+Check the prerequisites before updating shared Rust types. The CAN loader
+passes syntax nodes to the type checker. The inventory example in `m1-ci`
+passes typed projects to `m1-can`. If their pins differ, build the upstream
+release with the matching dependency first. The plan identifies these two
+cases even when a PR already changes the direct pin.
+
 The daily skew check uses the same snapshot. It stays red until the
 published tools agree, even when a fix has reached main. Refresh the
 snapshot after each release because it can change downstream targets.
