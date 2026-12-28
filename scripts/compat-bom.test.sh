@@ -38,6 +38,7 @@ repositories:
     url: https://github.com/C-Nucifora/node-tool.git
 EOF
   cp "$script" "$dir/scripts/compat-bom.sh"
+  cp "$here/scripts/toolchain_pins.py" "$dir/scripts/"
 
   cat >"$dir/bin/gh" <<EOF
 #!/usr/bin/env bash

@@ -64,6 +64,8 @@ jobs:
         # Guards the skew comparison (released pin vs the dependency's latest
         # release) by stubbing compat-bom.sh with canned BOMs (no token).
         run: bash scripts/check-skew.test.sh
+      - name: Verify release order and dependency PR matching
+        run: bash scripts/release-plan.test.sh
       - name: eval-golden behavioural tests
         # Guards the m1-eval golden derivation (schedule -> lcm base +
         # invocation counts, per-channel finals, externals) and the golden

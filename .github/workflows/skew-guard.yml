@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   skew:
@@ -33,9 +34,12 @@ jobs:
         run: |
           bash scripts/compat-bom.test.sh
           bash scripts/check-skew.test.sh
-      - name: fail on undocumented cross-repo skew
-        # Prints exactly which released repo pins what vs the dependency's
-        # latest release; exits non-zero on any lag.
+          bash scripts/release-plan.test.sh
+      - name: Resolve releases and check open dependency updates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/check-skew.sh
+        run: |
+          scripts/compat-bom.sh --json > "$RUNNER_TEMP/bom.json"
+          python3 -I scripts/release-plan.py "$RUNNER_TEMP/bom.json" --pulls >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the same released graph for skew
+        run: bash scripts/check-skew.sh "$RUNNER_TEMP/bom.json"

@@ -128,6 +128,27 @@ toolchain follow the M1 Development Manual (tab indentation, Allman braces,
 its naming/layout rules); teams that diverge configure it, the manual stays
 the default.
 
+## Planning toolchain releases
+
+Run these commands from `m1-tools` with Python 3.11 or newer and an
+authenticated GitHub CLI. They read public release tags, commit IDs, Cargo
+dependencies and the tool versions in `m1-ci/tools.env`.
+
+```sh
+bom="$(mktemp)"
+scripts/compat-bom.sh --json > "$bom"
+python3 scripts/release-plan.py "$bom" --pulls
+scripts/check-skew.sh "$bom"
+rm "$bom"
+```
+
+The plan groups updates in dependency order and links open PRs whose head
+commits already pin the target tag. It reads manifests without running PR
+code. Omit `--pulls` for an offline plan or add `--json` for automation.
+The daily skew check uses the same snapshot. It stays red until the
+published tools agree, even when a fix has reached main. Refresh the
+snapshot after each release because it can change downstream targets.
+
 ## Configuration
 
 All the tools and editors read one workspace-level **`m1-tools.toml`** at the
