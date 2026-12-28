@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 # Cancel superseded runs of the same branch/PR: every push otherwise queues
 # a full duplicate job matrix (#27).
@@ -70,6 +69,8 @@ jobs:
         # invocation counts, per-channel finals, externals) and the golden
         # round-trip by stubbing the m1-eval binary (no eval, no corpus).
         run: bash scripts/eval-golden.test.sh
+      - name: Exercise complete and incomplete type check reports
+        run: bash scripts/check-acceptance.test.sh
       - name: repos list is in sync
         # m1-tools.repos, .gitignore and the README repo table must agree; a repo
         # added to the manifest without the other two drifted silently (m1-mcp).

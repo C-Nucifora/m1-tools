@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<Project Name="Valve">
+  <Component Classname="BuiltIn.GroupCompound" Name="Root.Valve"/>
+  <Component Classname="BuiltIn.Parameter" Name="Root.Valve.Temperature"><Props Type="f32" SelectedTags="Vehicle Normal"/></Component>
+  <Component Classname="BuiltIn.Channel" Name="Root.Valve.Duty"><Props Type="u32" SelectedTags="Vehicle Normal"/></Component>
+  <Component Classname="BuiltIn.FuncUser" Filename="Update.m1scr" Name="Root.Valve.Update">
+    <Props SelectedTrigger="Root.Events.On 10Hz"/>
+  </Component>
+  <Component Classname="BuiltIn.FuncUserParam" Filename="Scale.m1scr" Name="Root.Valve.Scale">
+    <Signature Name="" ReturnType="s32"><Params><Param Name="Index" Type="s32" Attrs="0"/></Params></Signature>
+  </Component>
+</Project>
