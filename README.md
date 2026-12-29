@@ -128,6 +128,43 @@ toolchain follow the M1 Development Manual (tab indentation, Allman braces,
 its naming/layout rules); teams that diverge configure it, the manual stays
 the default.
 
+## Planning toolchain releases
+
+Run these commands from `m1-tools` with Python 3.11 or newer and an
+authenticated GitHub CLI. They read public release tags, commit IDs, Cargo
+dependencies and the tool versions in `m1-ci/tools.env`.
+
+```sh
+bom="$(mktemp)"
+scripts/compat-bom.sh --json > "$bom"
+python3 scripts/release-plan.py "$bom" --pulls
+scripts/check-skew.sh "$bom"
+rm "$bom"
+```
+
+The plan groups updates in dependency order and links open PRs whose head
+commits already pin the target tag from the expected repository. It reads
+manifests without running PR code. Omit `--pulls` for an offline plan or add
+`--json` for automation.
+
+Check the prerequisites before updating shared Rust types. The CAN loader
+passes syntax nodes to the type checker. Both `m1-eval` and the inventory
+example in `m1-ci` pass typed projects to `m1-can`. Before either consumer
+updates its type checker, wait for a CAN release that uses the same tag.
+The plan flags this dependency even when a PR already updates the direct pin.
+
+The daily skew check uses the same snapshot. It stays red until the
+published tools agree, even when a fix has reached main. Refresh the
+snapshot after each release because it can change downstream targets.
+
+### Check local builds together
+
+Run the [stack compatibility test](tests/stack-compat/README.md) before
+publishing a group of dependent changes. It checks the M1-CI release pins
+and exercises local builds on the same synthetic inputs. A deliberate
+regression must lead the debugger, graph and simulation server to the same
+calculation and sample.
+
 ## Configuration
 
 All the tools and editors read one workspace-level **`m1-tools.toml`** at the

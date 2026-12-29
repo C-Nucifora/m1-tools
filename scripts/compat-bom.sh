@@ -15,9 +15,8 @@
 #   - the repo's internal m1-* / tree-sitter-m1 git-tag Cargo dependency pins,
 #     read from Cargo.toml BOTH at the release tag and at main.
 #
-# Non-Rust repos (nvim-m1, telescope-m1.nvim, m1-vscode, m1-ci) have no
-# Cargo.toml; their internal pins are marked n/a (their pin sources —
-# tools.env, sync-server.yml, bundled toolchains — are guarded elsewhere).
+# m1-ci pins its tools in tools.env. Editor integrations with no Cargo.toml
+# still rely on their own checks for bundled server versions.
 #
 # Output:
 #   scripts/compat-bom.sh           # human-readable table (both graphs)
@@ -91,16 +90,17 @@ commit_for() { # commit_for owner/repo ref -> sha (empty on 404)
 
 # The raw Cargo.toml at a ref. A 404 (no Cargo.toml -> non-Rust repo, or the ref
 # has none) yields empty output; a transient failure errors out.
-cargo_at() { # cargo_at owner/repo ref -> raw Cargo.toml (empty on 404)
-  local repo="$1" ref="$2" gherr body
+manifest_at() { # manifest_at owner/repo ref -> raw manifest (empty on 404)
+  local repo="$1" ref="$2" gherr body file=Cargo.toml
+  if [ "${repo##*/}" = m1-ci ]; then file=tools.env; fi
   gherr="$(mktemp "${TMPDIR:-/tmp}/compat-bom.gherr.XXXXXX")"
-  if body=$(gh api "repos/$repo/contents/Cargo.toml?ref=$ref" \
+  if body=$(gh api "repos/$repo/contents/$file?ref=$ref" \
     -H "Accept: application/vnd.github.raw" 2>"$gherr"); then
     printf '%s' "$body"
   elif grep -q '(HTTP 404)' "$gherr"; then
     : # no Cargo.toml at this ref — non-Rust or absent
   else
-    echo "error: gh api failed reading Cargo.toml $repo@$ref:" >&2
+    echo "error: gh api failed reading $file $repo@$ref:" >&2
     cat "$gherr" >&2
     rm -f "$gherr"
     exit 1
@@ -166,14 +166,22 @@ while IFS=$'\t' read -r name url; do
 
   if [ -n "$reltag" ]; then
     commit_for "$slug" "$reltag" >"$work/$i.relcommit"
-    cargo_at "$slug" "$reltag" >"$work/$i.relcargo"
+    if [ ! -s "$work/$i.relcommit" ]; then
+      echo "error: unable to resolve $slug@$reltag" >&2
+      exit 1
+    fi
+    manifest_at "$slug" "$(cat "$work/$i.relcommit")" >"$work/$i.relcargo"
   else
     : >"$work/$i.relcommit"
     : >"$work/$i.relcargo"
   fi
 
   commit_for "$slug" main >"$work/$i.maincommit"
-  cargo_at "$slug" main >"$work/$i.maincargo"
+  if [ ! -s "$work/$i.maincommit" ]; then
+    echo "error: unable to resolve $slug@main" >&2
+    exit 1
+  fi
+  manifest_at "$slug" "$(cat "$work/$i.maincommit")" >"$work/$i.maincargo"
 
   i=$((i + 1))
 done <"$work/repos"
@@ -181,10 +189,11 @@ printf '%s' "$i" >"$work/count"
 
 # Assemble the BOM. Pin extraction (parsing git-tag Cargo deps) and JSON
 # escaping are done in python; gh + the 404 discipline stay in bash above.
-python3 - "$work" "$mode" <<'PY'
+python3 -I -B - "$work" "$mode" "$here/scripts" <<'PY'
 import json
 import sys
-import tomllib
+sys.path.insert(0, sys.argv[3])
+from toolchain_pins import pins
 
 work, mode = sys.argv[1], sys.argv[2]
 
@@ -200,46 +209,24 @@ def read(idx, ext):
         return ""
 
 
-def pins(cargo):
-    manifest = tomllib.loads(cargo)
-    out = {}
-    tables = [manifest, manifest.get("workspace", {})]
-    tables.extend(manifest.get("target", {}).values())
-    for table in tables:
-        for section in ("dependencies", "dev-dependencies", "build-dependencies"):
-            # Cargo prefers the hyphenated table, even when it is empty.
-            dependencies = table.get(section, table.get(section.replace("-", "_"), {}))
-            for alias, dep in dependencies.items():
-                if not isinstance(dep, dict):
-                    continue
-                name = dep.get("package", alias)
-                if not (name.startswith("m1-") or name == "tree-sitter-m1"):
-                    continue
-                if "github.com" not in dep.get("git", "") or "tag" not in dep:
-                    continue
-                tag = dep["tag"]
-                if name in out and out[name] != tag:
-                    sys.exit(f"error: conflicting git tags for {name}: {out[name]} and {tag}")
-                out[name] = tag
-    return dict(sorted(out.items()))
-
-
+sources = {read(i, "name"): read(i, "slug") for i in range(count)}
 repos = []
 for idx in range(count):
     reltag = read(idx, "reltag")
     relcargo = read(idx, "relcargo")
     maincargo = read(idx, "maincargo")
-    lang = "rust" if (relcargo.strip() or maincargo.strip()) else "other"
+    name = read(idx, "name")
+    lang = "rust" if name != "m1-ci" and (relcargo.strip() or maincargo.strip()) else "other"
     repos.append(
         {
-            "name": read(idx, "name"),
+            "name": name,
             "slug": read(idx, "slug"),
             "lang": lang,
             "release_tag": reltag,
             "release_commit": read(idx, "relcommit"),
             "main_commit": read(idx, "maincommit"),
-            "released_pins": pins(relcargo),
-            "main_pins": pins(maincargo),
+            "released_pins": pins(name, relcargo, sources, strict=True) if reltag else {},
+            "main_pins": pins(name, maincargo, sources, strict=True),
         }
     )
 

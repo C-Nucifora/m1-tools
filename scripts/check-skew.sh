@@ -26,12 +26,16 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 
-bom_json="$(mktemp "${TMPDIR:-/tmp}/check-skew.bom.XXXXXX")"
-trap 'rm -f "$bom_json"' EXIT
-
-# A non-zero exit from compat-bom.sh (e.g. a transient gh failure) aborts here
-# under `set -e` rather than being mistaken for "no skew".
-"$here/scripts/compat-bom.sh" --json >"$bom_json"
+case "$#" in
+  0)
+    bom_json="$(mktemp "${TMPDIR:-/tmp}/check-skew.bom.XXXXXX")"
+    trap 'rm -f "$bom_json"' EXIT
+    # A failed lookup must never be mistaken for a clean release graph.
+    "$here/scripts/compat-bom.sh" --json >"$bom_json"
+    ;;
+  1) bom_json="$1" ;;
+  *) echo "Usage: check-skew.sh [bom.json]" >&2; exit 2 ;;
+esac
 
 python3 - "$bom_json" <<'PY'
 import json
@@ -42,6 +46,8 @@ repos = bom["repos"]
 if not repos:
     sys.exit("error: compatibility BOM contains no repositories")
 latest = {r["name"]: r["release_tag"] for r in repos}
+if len(latest) != len(repos):
+    sys.exit("error: duplicate repository in compatibility BOM")
 
 skews = []
 for r in repos:
@@ -50,7 +56,9 @@ for r in repos:
     if not r["release_tag"]:
         continue
     for dep, pinned in r["released_pins"].items():
-        dep_latest = latest.get(dep, "")
+        if dep not in latest:
+            sys.exit("error: unknown dependency in compatibility BOM")
+        dep_latest = latest[dep]
         if dep_latest and pinned != dep_latest:
             skews.append((r["name"], r["release_tag"], dep, pinned, dep_latest))
 
@@ -64,9 +72,7 @@ for repo, reltag, dep, pinned, dep_latest in skews:
     print(f"  {repo} {reltag} pins {dep} {pinned}, but the latest {dep} "
           f"release is {dep_latest}")
 print()
-print("A released repo pins an older release of an internal dependency than the "
-      "latest. This is expected transiently mid-cascade; a sustained failure "
-      "means a dependency-bump PR is missing. Open the consumer bump PR(s) to "
-      "clear it.")
+print("A pending PR or a change on main does not update the released toolchain. "
+      "Check the release plan before opening a dependency update.")
 sys.exit(1)
 PY

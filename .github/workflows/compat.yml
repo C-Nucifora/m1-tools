@@ -129,8 +129,15 @@ jobs:
           echo "::endgroup::"
 
           echo "::group::m1-typecheck (whole project)"
-          "$tc" --project "$corpus/Project.m1prj"
+          python3 scripts/check-acceptance.py "$tc"
           echo "::endgroup::"
+
+      - name: Check syntax, formatting and diagnostics with the same language cases
+        run: |
+          python3 tests/language-compat/run.py \
+            --candidate m1-fmt=released/m1-fmt/target/release/m1-fmt \
+            --candidate m1-lint=released/m1-lint/target/release/m1-lint \
+            --candidate m1-typecheck=released/m1-typecheck/target/release/m1-typecheck
 
       - name: Acceptance corpus — m1-eval multi-rate golden
         # Runs the released m1-eval whole-project scheduler over the corpus and

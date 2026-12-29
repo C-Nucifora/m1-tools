@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 # Cancel superseded runs of the same branch/PR: every push otherwise queues
 # a full duplicate job matrix (#27).
@@ -65,11 +64,17 @@ jobs:
         # Guards the skew comparison (released pin vs the dependency's latest
         # release) by stubbing compat-bom.sh with canned BOMs (no token).
         run: bash scripts/check-skew.test.sh
+      - name: Verify release order and dependency PR matching
+        run: bash scripts/release-plan.test.sh
       - name: eval-golden behavioural tests
         # Guards the m1-eval golden derivation (schedule -> lcm base +
         # invocation counts, per-channel finals, externals) and the golden
         # round-trip by stubbing the m1-eval binary (no eval, no corpus).
         run: bash scripts/eval-golden.test.sh
+      - name: Exercise complete and incomplete type check reports
+        run: bash scripts/check-acceptance.test.sh
+      - name: Check replay report validation without sibling checkouts
+        run: python3 -I -B tests/stack-compat/test_runner.py
       - name: repos list is in sync
         # m1-tools.repos, .gitignore and the README repo table must agree; a repo
         # added to the manifest without the other two drifted silently (m1-mcp).

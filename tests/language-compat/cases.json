@@ -1,0 +1,93 @@
+[
+  {
+    "name": "threshold",
+    "source": "if(Temperature>=80.0){Duty=1u;}else{Duty=0u;}",
+    "formatted": "if (Temperature >= 80.0)\n{\n\tDuty = 1u;\n}\nelse\n{\n\tDuty = 0u;\n}"
+  },
+  {
+    "name": "decimal exponent",
+    "source": "local epsilon = 1.0e-05;"
+  },
+  {
+    "name": "bare exponent",
+    "source": "Duty = 1e-05;",
+    "syntax": [[7, 8]]
+  },
+  {
+    "name": "missing expression",
+    "source": "Duty = ;",
+    "syntax": [[5, 6]]
+  },
+  {
+    "name": "hex digit E",
+    "source": "local ok = 0x1E eq 30;"
+  },
+  {
+    "name": "float equality",
+    "source": "local f = 1.0; local ok = f eq 2;",
+    "formatted": "local f = 1.0;\nlocal ok = f eq 2;",
+    "lint": ["L006"],
+    "typecheck": ["T002"]
+  },
+  {
+    "name": "direct narrowing",
+    "source": "Duty = Temperature;",
+    "typecheck": ["T030"]
+  },
+  {
+    "name": "integer alias",
+    "source": "local reading = 1u;\nDuty = reading;"
+  },
+  {
+    "name": "declared argument",
+    "source": "Duty = Scale(1);"
+  },
+  {
+    "name": "missing argument",
+    "source": "Duty = Scale();",
+    "typecheck": ["T085"]
+  },
+  {
+    "name": "parenthesized counter",
+    "source": "expand (NODE = 1 to 1) { Duty = Scale(($(NODE))); }",
+    "formatted": "expand (NODE = 1 to 1)\n{\n\tDuty = Scale(($(NODE)));\n}"
+  },
+  {
+    "name": "standalone counter",
+    "strict": true,
+    "source": "expand (NODE = 1 to 1) { Duty = Scale($(NODE)); }",
+    "formatted": "expand (NODE = 1 to 1)\n{\n\tDuty = Scale($(NODE));\n}"
+  },
+  {
+    "name": "counter in a numeric token",
+    "strict": true,
+    "source": "expand (NODE = 1 to 2) { local ok = 10$(NODE) eq 101; }",
+    "formatted": "expand (NODE = 1 to 2)\n{\n\tlocal ok = 10$(NODE) eq 101;\n}",
+    "type_rules": "T030,T085"
+  },
+  {
+    "name": "undefined counter in a numeric token",
+    "strict": true,
+    "source": "Out = 10$(BAD);",
+    "lint": ["L014"]
+  },
+  {
+    "name": "narrowing through a local",
+    "strict": true,
+    "source": "local reading = Temperature;\nDuty = reading;",
+    "typecheck": ["T030"]
+  },
+  {
+    "name": "boolean arithmetic",
+    "strict": true,
+    "source": "Duty = true + 1;",
+    "typecheck": ["T007"]
+  },
+  {
+    "name": "computed assignment target",
+    "strict": true,
+    "source": "(1+2)=5;",
+    "formatted": "(1 + 2) = 5;",
+    "typecheck": ["T008"]
+  }
+]
