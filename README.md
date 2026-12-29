@@ -148,10 +148,10 @@ manifests without running PR code. Omit `--pulls` for an offline plan or add
 `--json` for automation.
 
 Check the prerequisites before updating shared Rust types. The CAN loader
-passes syntax nodes to the type checker. The inventory example in `m1-ci`
-passes typed projects to `m1-can`. If their pins differ, build the upstream
-release with the matching dependency first. The plan identifies these two
-cases even when a PR already changes the direct pin.
+passes syntax nodes to the type checker. Both `m1-eval` and the inventory
+example in `m1-ci` pass typed projects to `m1-can`. Before either consumer
+updates its type checker, wait for a CAN release that uses the same tag.
+The plan flags this dependency even when a PR already updates the direct pin.
 
 The daily skew check uses the same snapshot. It stays red until the
 published tools agree, even when a fix has reached main. Refresh the

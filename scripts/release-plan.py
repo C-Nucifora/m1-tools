@@ -18,6 +18,7 @@ from toolchain_pins import pins
 SHARED_TYPES = {
     ("m1-can", "m1-core"): "m1-typecheck",
     ("m1-ci", "m1-typecheck"): "m1-can",  # examples/can-inventory
+    ("m1-eval", "m1-typecheck"): "m1-can",  # runtime_model_loaded
 }
 
 
