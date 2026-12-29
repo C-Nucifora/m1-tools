@@ -1,0 +1,2 @@
+# The regression reference hashes the exact scenario bytes on every platform.
+examples/first-project/scenario.toml text eol=lf

@@ -1,0 +1,50 @@
+[[case]]
+name = "Warm up, cool down and restart"
+project = "../Project.m1prj"
+scenario = "../scenario.toml"
+
+[[case.assertion]]
+name = "Request the fan at or above 95 C"
+when = "Root.Fan.Temperature >= 95"
+trigger = "level"
+expect = "Root.Fan.Requested == 1"
+
+[[case.assertion]]
+name = "Stay on as the temperature falls from 96 to 92 C"
+when = "Root.Fan.Temperature == 96"
+expect = "Root.Fan.Requested == 1"
+hold_ms = 1000
+
+[[case.assertion]]
+name = "Stay off as the temperature rises from 90 C or below to 92 C"
+when = "Root.Fan.Temperature <= 90"
+expect = "Root.Fan.Requested == 0"
+hold_ms = 1000
+
+[[case.assertion]]
+name = "Count two starts across the full cycle"
+when = "Root.Fan.Temperature == 97"
+expect = "Root.Fan.Starts == 2"
+
+[[case]]
+name = "Miss the first hot readings"
+project = "../Project.m1prj"
+scenario = "../scenario.toml"
+
+# Hold the previous reading of 92 C at seconds 2 and 3.
+[[case.fault]]
+kind = "input_freeze"
+channel = "Root.Fan.Temperature"
+start_ms = 2000
+end_ms = 4000
+
+[[case.assertion]]
+name = "No starts before the final hot reading"
+when = "Root.Fan.Temperature < 95"
+trigger = "level"
+expect = "Root.Fan.Starts == 0"
+
+[[case.assertion]]
+name = "Start once when the reading reaches 97 C"
+when = "Root.Fan.Temperature == 97"
+expect = "Root.Fan.Starts == 1"

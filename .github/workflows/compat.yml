@@ -90,7 +90,7 @@ jobs:
       - name: Build the released acceptance tools
         run: |
           set -euo pipefail
-          for tool in m1-fmt m1-lint m1-typecheck m1-eval; do
+          for tool in m1-fmt m1-lint m1-typecheck m1-project m1-eval; do
             cargo build --release --manifest-path "released/$tool/Cargo.toml" \
               --bin "$tool"
           done
@@ -144,3 +144,29 @@ jobs:
           corpus="tests/acceptance-corpus"
           scripts/eval-golden.sh "$eval_bin" "$corpus" \
             "$corpus/golden/whole-project.golden"
+
+      - name: Run the cooling fan tutorial with the released tools
+        working-directory: examples/first-project
+        run: |
+          set -euo pipefail
+          for tool in m1-fmt m1-lint m1-typecheck m1-project m1-eval; do
+            export PATH="$GITHUB_WORKSPACE/released/$tool/target/release:$PATH"
+          done
+          m1-fmt --check .
+          m1-lint .
+          m1-typecheck --project ./Project.m1prj "Fan Update.m1scr"
+          m1-project validate --project ./Project.m1prj
+          m1-eval --project ./Project.m1prj --scenario scenario.toml --out "$RUNNER_TEMP/trace.json"
+          python3 - "$RUNNER_TEMP/trace.json" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+
+          expected = json.loads(Path("checks/approved.json").read_bytes())
+          trace = json.loads(Path(sys.argv[1]).read_bytes())
+          digest = hashlib.sha256(Path("scenario.toml").read_bytes()).hexdigest()
+          if digest != expected["scenario_sha256"] or trace["time"] != expected["time"]:
+              sys.exit("The fan scenario or its tick grid changed")
+          for name, samples in expected["channels"].items():
+              if trace["channels"][name] != samples:
+                  sys.exit(f"{name} differs from the approved fan behaviour")
+          PY

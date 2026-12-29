@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<MoTeCM1BuildSession>
+ <Project Name="Cooling Fan" TargetHardware="ecu120">
+  <ComponentStream>
+   <List>
+    <Component Classname="BuiltIn.GroupCompound" Name="Root.Events"/>
+    <Component Classname="BuiltIn.EventKernel" Name="Root.Events.On 1Hz"/>
+    <Component Classname="BuiltIn.GroupCompound" Name="Root.Fan"/>
+    <Component Classname="BuiltIn.Parameter" Name="Root.Fan.Temperature">
+     <Props Type="f32" Security="Tune" SelectedTags="Vehicle Normal">
+      <Locale><Default Unit="C"/></Locale>
+     </Props>
+    </Component>
+    <Component Classname="BuiltIn.Channel" Name="Root.Fan.Requested">
+     <Props Type="u32" Security="Tune" SelectedTags="Vehicle Normal"/>
+    </Component>
+    <Component Classname="BuiltIn.Channel" Name="Root.Fan.Starts">
+     <Props Type="u32" Security="Tune" SelectedTags="Vehicle Normal"/>
+    </Component>
+    <Component Classname="BuiltIn.FuncUser" Filename="Fan Update.m1scr" Name="Root.Fan.Update">
+     <Props SelectedTrigger="Parent.Parent.Events.On 1Hz"/>
+    </Component>
+   </List>
+  </ComponentStream>
+ </Project>
+</MoTeCM1BuildSession>
